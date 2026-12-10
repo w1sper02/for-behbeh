@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>A Surprise For You</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+
+<!-- ================= STYLE ================= -->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    color: #df2798;
+    background: radial-gradient(circle at 50% 30%, #6d2a63 0%, #2b1040 55%, #0f0620 100%) fixed;
+  }
+
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #sky  { z-index: 1; }
+  #swarm { z-index: 5; }
+
+  .scene {
+    position: relative;
+    z-index: 3;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    transition: opacity .9s ease, transform .9s ease;
+  }
+  .hidden { display: none !important; }
+  .fade { opacity: 0; transform: translateY(30px); }
+
+  h1 {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(2.2rem, 9vw, 4rem);
+    color: #ffe3f1;
+    text-shadow: 0 0 20px #ff7ac0;
+    margin-bottom: 40px;
+  }
+
+  /* ---- envelope ---- */
+  .envelope {
+    position: relative;
+    width: min(320px, 82vw);
+    aspect-ratio: 3 / 2;
+    border: 0;
+    background: #f7c6d9;
+    border-radius: 10px;
+    cursor: pointer;
+    perspective: 800px;
+    box-shadow: 0 20px 60px rgba(255, 105, 180, .45);
+    animation: float 3.5s ease-in-out infinite;
+  }
+  .envelope .front, .envelope .flap { position: absolute; inset: 0; }
+  .envelope .front {
+    background: #fbd9e7;
+    clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%);
+    border-radius: 10px;
+    z-index: 2;
+  }
+  .envelope .flap {
+    background: #f29ec0;
+    clip-path: polygon(0 0, 100% 0, 50% 60%);
+    transform-origin: top;
+    transition: transform .9s ease, z-index 0s .45s;
+    z-index: 3;
+  }
+  .envelope .seal {
+    position: absolute;
+    left: 50%; top: 56%;
+    transform: translate(-50%, -50%);
+    width: 64px; height: 64px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #e8456f, #8f0f3a);
+    color: #fff;
+    font-size: 28px;
+    z-index: 4;
+    animation: beat 1.3s ease-in-out infinite;
+    transition: opacity .3s;
+  }
+  .envelope.open { animation: none; }
+  .envelope.open .flap { transform: rotateX(180deg); z-index: 1; }
+  .envelope.open .seal { opacity: 0; }
+
+  .hint { margin-top: 36px; color: #ffd1e8; font-size: 1.25rem; font-style: italic; animation: blink 2s infinite; }
+
+  /* ---- letter ---- */
+  .paper {
+    width: min(620px, 100%);
+    text-align: left;
+    background: linear-gradient(#fffafc, #ffeef5);
+    border-radius: 18px;
+    padding: clamp(24px, 6vw, 48px);
+    box-shadow: 0 0 50px rgba(255, 150, 200, .55);
+    font-size: clamp(1.15rem, 4.6vw, 1.35rem);
+    line-height: 1.7;
+  }
+  .paper h2 { font-family: 'Dancing Script', cursive; font-size: 2rem; color: #b02a63; margin-bottom: 18px; }
+  .paper p { margin-bottom: 16px; min-height: 1em; }
+  .paper .sign { font-family: 'Dancing Script', cursive; font-size: 1.7rem; text-align: right; color: #b02a63; }
+  .photo {
+    display: block;
+    width: min(260px, 80%);
+    margin: 10px auto 20px;
+    border: 8px solid #fff;
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.2);
+    transform: rotate(-3deg);
+  }
+
+  /* ---- final question ---- */
+  .after { margin-top: 28px; transition: opacity 1s; }
+  .btn {
+    font: 700 1.5rem 'Dancing Script', cursive;
+    color: #fff;
+    background: linear-gradient(135deg, #ff5c9d, #c2347f);
+    border: 0;
+    border-radius: 50px;
+    padding: 12px 34px;
+    margin: 8px;
+    cursor: pointer;
+    box-shadow: 0 8px 25px rgba(255, 92, 157, .6);
+  }
+  #answer { font-family: 'Dancing Script', cursive; font-size: 2rem; color: #ffe3f1; margin-top: 14px; }
+
+  #music {
+    position: fixed; top: 14px; right: 14px; z-index: 10;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    border: 1px solid #ffb3d6;
+    background: rgba(255,255,255,.12);
+    color: #fff; font-size: 20px; cursor: pointer;
+  }
+
+  @keyframes float { 50% { transform: translateY(-12px); } }
+  @keyframes beat  { 50% { transform: translate(-50%, -50%) scale(1.15); } }
+  @keyframes blink { 50% { opacity: .4; } }
+</style>
+</head>
+
+<!-- ================= HTML ================= -->
+<body>
+  <canvas id="sky"></canvas>
+  <canvas id="swarm"></canvas>
+  <button id="music" class="hidden" aria-label="Music on or off">♪</button>
+
+  <section id="intro" class="scene">
+    <h1 id="title"></h1>
+    <button id="envelope" class="envelope" aria-label="Open your letter">
+      <span class="front"></span>
+      <span class="flap"></span>
+      <span class="seal">♥</span>
+    </button>
+    <p class="hint">Tap the heart to open 💌</p>
+  </section>
+
+  <section id="letter" class="scene hidden fade">
+    <article class="paper">
+      <h2 id="greeting"></h2>
+      <img id="photo" class="photo hidden" alt="Us">
+      <div id="body"></div>
+      <p id="sign" class="sign"></p>
+    </article>
+    <div id="after" class="after hidden">
+      <button id="yes" class="btn">I love you too 💗</button>
+      <button id="replay" class="btn">Read again</button>
+      <p id="answer"></p>
+    </div>
+  </section>
+
+<!-- ================= SCRIPT ================= -->
+<script>
+// ✏️ CHANGE ONLY THIS PART ----------------------------------
+const CONFIG = {
+  herName: "My Love",
+  yourName: "Yours, always",
+  photo: "",   // e.g. "us.jpg" (put the photo in the same folder)
+  letter: [
+    "I wanted to give you something more than a message, so I made you a little world full of butterflies. They are only a small picture of what happens inside me every time I see you.",
+    "You make ordinary days feel special. The way you smile, the way you care, even the little things you don't notice about yourself, I notice them all and I love every one.",
+    "With you I feel calm and excited at the same time. You are my favorite person to talk to, to laugh with and to sit quietly beside.",
+    "Thank you for being you. I choose you today, tomorrow and in all the days after that."
+  ]
+};
+// -----------------------------------------------------------
+
+const $ = id => document.getElementById(id);
+$("title").textContent = "A surprise for " + CONFIG.herName;
+$("greeting").textContent = "Dear " + CONFIG.herName + ",";
+if (CONFIG.photo) { $("photo").src = CONFIG.photo; $("photo").classList.remove("hidden"); }
+
+// ---------- canvases ----------
+const sky = $("sky"), swarm = $("swarm");
+const sctx = sky.getContext("2d"), bctx = swarm.getContext("2d");
+let W, H;
+function resize() {
+  const d = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  for (const c of [sky, swarm]) {
+    c.width = W * d; c.height = H * d;
+    c.getContext("2d").setTransform(d, 0, 0, d, 0, 0);
+  }
+}
+addEventListener("resize", resize);
+resize();
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const HUES = [330, 345, 280, 260, 200, 35];
+
+// ---------- butterflies ----------
+class Butterfly {
+  constructor(x, y, burst) {
+    this.x = x; this.y = y;
+    this.size = rand(9, 22);
+    this.hue = HUES[Math.floor(Math.random() * HUES.length)];
+    const angle = rand(0, Math.PI * 2), speed = burst ? rand(3, 9) : rand(.5, 1.4);
+    this.vx = Math.cos(angle) * speed;
+    this.vy = Math.sin(angle) * speed - (burst ? 2 : .6);
+    this.phase = rand(0, 10);
+    this.flap = rand(.18, .32);
+    this.burst = burst;
+    this.life = rand(110, 200);   // burst butterflies fade away
+  }
+  update() {
+    this.phase += this.flap;
+    if (this.burst) this.life--;
+    this.vx += Math.sin(this.phase * .23) * .08;
+    this.vy += Math.cos(this.phase * .31) * .06 - .008;
+    this.vx *= .98; this.vy *= .98;
+    this.x += this.vx;
+    this.y += this.vy + Math.sin(this.phase) * .5;
+    // calm butterflies loop around the screen
+    if (!this.burst) {
+      if (this.y < -40) { this.y = H + 40; this.x = rand(0, W); }
+      if (this.x < -40) this.x = W + 40;
+      if (this.x > W + 40) this.x = -40;
+    }
+  }
+  gone() { return this.burst && (this.life <= 0 || this.x < -60 || this.x > W + 60 || this.y < -60 || this.y > H + 60); }
+  draw(c) {
+    const s = this.size, open = .2 + .8 * Math.abs(Math.sin(this.phase));
+    c.save();
+    if (this.burst) c.globalAlpha = Math.min(1, this.life / 60);
+    c.translate(this.x, this.y);
+    c.rotate(Math.max(-.6, Math.min(.6, this.vx * .2)));
+    c.shadowColor = `hsl(${this.hue},100%,70%)`;
+    c.shadowBlur = 10;
+    for (const side of [-1, 1]) {
+      c.save();
+      c.scale(side * open, 1);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, s * 1.6);
+      g.addColorStop(0, "#fff");
+      g.addColorStop(.35, `hsl(${this.hue},100%,76%)`);
+      g.addColorStop(1, `hsl(${this.hue},85%,55%)`);
+      c.fillStyle = g;
+      c.beginPath();               // top wing
+      c.moveTo(0, 0);
+      c.bezierCurveTo(s * .3, -s * 1.5, s * 1.9, -s * 1.3, s * 1.4, -s * .3);
+      c.bezierCurveTo(s * 1.2, s * .15, s * .4, s * .1, 0, 0);
+      c.fill();
+      c.beginPath();               // bottom wing
+      c.moveTo(0, 0);
+      c.bezierCurveTo(s * 1.3, s * .05, s * 1.2, s * 1.2, s * .6, s * 1.1);
+      c.bezierCurveTo(s * .2, s, 0, s * .4, 0, 0);
+      c.fill();
+      c.restore();
+    }
+    c.shadowBlur = 0;
+    c.fillStyle = "#3a1230";       // body
+    c.beginPath();
+    c.ellipse(0, s * .15, s * .09, s * .65, 0, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = "#ffd6ea";     // antennae
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(0, -s * .4); c.quadraticCurveTo(-s * .2, -s, -s * .45, -s * 1.05);
+    c.moveTo(0, -s * .4); c.quadraticCurveTo(s * .2, -s, s * .45, -s * 1.05);
+    c.stroke();
+    c.restore();
+  }
+}
+
+let butterflies = [];
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+for (let i = 0; i < (calm ? 4 : 14); i++) butterflies.push(new Butterfly(rand(0, W), rand(0, H), false));
+
+function burst(x, y, n) {
+  if (calm) n = Math.ceil(n / 6);
+  for (let i = 0; i < n; i++) butterflies.push(new Butterfly(x, y, true));
+}
+
+// ---------- stars ----------
+const stars = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: rand(.4, 1.8), p: rand(0, 6) }));
+
+function loop(t) {
+  sctx.clearRect(0, 0, W, H);
+  for (const s of stars) {
+    sctx.fillStyle = `rgba(255,230,245,${.35 + .35 * Math.sin(t / 600 + s.p)})`;
+    sctx.beginPath(); sctx.arc(s.x * W, s.y * H, s.r, 0, 7); sctx.fill();
+  }
+  bctx.clearRect(0, 0, W, H);
+  butterflies = butterflies.filter(b => !b.gone());
+  for (const b of butterflies) { b.update(); b.draw(bctx); }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// tap anywhere = more butterflies
+addEventListener("pointerdown", e => burst(e.clientX, e.clientY, 6));
+
+// ---------- soft music box (made by the browser, no mp3 needed) ----------
+let audio, timer, step = 0;
+const NOTES = [523, 659, 784, 988, 440, 523, 659, 784, 349, 440, 523, 659, 392, 494, 587, 784];
+function note() {
+  const o = audio.createOscillator(), g = audio.createGain(), now = audio.currentTime;
+  o.type = "sine";
+  o.frequency.value = NOTES[step++ % NOTES.length];
+  g.gain.setValueAtTime(.09, now);
+  g.gain.exponentialRampToValueAtTime(.001, now + 1.4);
+  o.connect(g).connect(audio.destination);
+  o.start(now); o.stop(now + 1.5);
+}
+function toggleMusic() {
+  if (timer) { clearInterval(timer); timer = null; $("music").textContent = "🔇"; return; }
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  note();
+  timer = setInterval(note, 450);
+  $("music").textContent = "♪";
+}
+$("music").onclick = toggleMusic;
+
+// ---------- open + typewriter ----------
+let run = 0;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function typeLetter() {
+  const mine = ++run;
+  $("body").innerHTML = "";
+  $("sign").textContent = "";
+  $("answer").textContent = "";
+  $("after").classList.add("hidden");
+  const lines = CONFIG.letter.map(text => {
+    const p = document.createElement("p");
+    $("body").appendChild(p);
+    return [p, text];
+  });
+  lines.push([$("sign"), CONFIG.yourName + " ♥"]);
+  for (const [el, text] of lines) {
+    for (const ch of text) {
+      if (mine !== run) return;
+      el.textContent += ch;
+      await sleep(32);
+    }
+    await sleep(400);
+  }
+  $("after").classList.remove("hidden");
+  burst(W / 2, H * .7, 30);
+}
+
+$("envelope").onclick = async () => {
+  const env = $("envelope");
+  if (env.classList.contains("open")) return;
+  env.classList.add("open");
+  toggleMusic();
+  $("music").classList.remove("hidden");
+  const r = env.getBoundingClientRect();
+  await sleep(500);
+  burst(r.left + r.width / 2, r.top + r.height / 2, 90);
+  await sleep(1100);
+  $("intro").classList.add("fade");
+  await sleep(900);
+  $("intro").classList.add("hidden");
+  $("letter").classList.remove("hidden");
+  scrollTo(0, 0);
+  await sleep(50);
+  $("letter").classList.remove("fade");
+  await sleep(900);
+  typeLetter();
+};
+
+$("replay").onclick = () => { scrollTo({ top: 0, behavior: "smooth" }); typeLetter(); };
+
+$("yes").onclick = () => {
+  $("answer").textContent = "My heart is yours 🦋";
+  for (let i = 0; i < 5; i++) setTimeout(() => burst(rand(0, W), rand(H * .3, H), 25), i * 250);
+};
+</script>
+</body>
+</html>
